@@ -636,7 +636,7 @@ td.acao{white-space:nowrap}
           <th><input data-f="TELEFONE" placeholder="Filtrar"></th>
           <th><input data-f="EMPRESA" placeholder="Filtrar"></th>
           <th><input data-f="RESPONSAVEL" placeholder="Filtrar"></th>
-          <th><select data-f="ORIGEM"><option value="">Todas</option><option>INDICAÇÃO</option><option>LEAD</option><option>ROBÔ DE ATENDIMENTO</option><option>3C</option><option>MADUREIRA PRESENCIAL</option><option>MADUREIRA LÍDER</option><option value="(VAZIO)">SEM ORIGEM</option></select></th>
+          <th><select data-f="ORIGEM"><option value="">Todas</option><option>INDICAÇÃO</option><option>LEAD</option><option>ROBÔ DE ATENDIMENTO</option><option>3C</option><option>MADUREIRA PRESENCIAL</option><option>MADUREIRA WHATSAPP</option><option value="(VAZIO)">SEM ORIGEM</option></select></th>
           <th><input data-f="PASTA" list="dlVazio" placeholder="Filtrar" title="Digite parte do nº da pasta, ou escolha (VAZIO) para ver só os lançamentos SEM pasta"></th>
           <th><input data-f="DATA_SAIDA" placeholder="Filtrar"></th>
           <th></th>
@@ -948,7 +948,7 @@ td.acao{white-space:nowrap}
             <option value="ROBÔ DE ATENDIMENTO">ROBÔ DE ATENDIMENTO</option>
             <option value="3C">3C</option>
             <option value="MADUREIRA PRESENCIAL">MADUREIRA PRESENCIAL</option>
-            <option value="MADUREIRA LÍDER">MADUREIRA LÍDER</option>
+            <option value="MADUREIRA WHATSAPP">MADUREIRA WHATSAPP</option>
           </select>
         </div>
         <div class="campo-cond campo" id="cond_DOCSIT">
@@ -1266,6 +1266,11 @@ async function apiPost(payload){
     console.error('[api] resposta não-JSON em '+payload.action+' (HTTP '+resp.status+'): '+texto.slice(0,400));
     throw eJson;
   }
+  if(j && j.ok===false && usuario && /desativado — acesso bloqueado|usuário desativado/i.test(String(j.erro||''))){
+    alert('Seu usuário foi desativado — fale com o administrador.');
+    sair();
+    return j;
+  }
   if(j && j.gz){
     const info = j;
     let dados;
@@ -1301,7 +1306,7 @@ async function sincronizar(silencioso){
   syncRodando = true;
   try{
     if(!silencioso) loading(true,'Sincronizando com a nuvem…');
-    const r = await apiPost({action:'carregarTudo'});
+    const r = await apiPost({action:'carregarTudo',usuario:usuario?usuario.nome:''});
     if(r.ok){
       aplicarDados(r);
       if(!silencioso) toast('Dados sincronizados — tudo o que foi salvo em qualquer computador está na tela');
@@ -1392,7 +1397,7 @@ async function carregar(){
   loading(true,'Carregando dados…');
   try{
     // uma única requisição traz atendimentos + agendamentos + leads + estagiários
-    const r = await apiPost({action:'carregarTudo'});
+    const r = await apiPost({action:'carregarTudo',usuario:usuario?usuario.nome:''});
     if(r.ok){
       loading(false);
       aplicarDados(r);
