@@ -636,6 +636,7 @@ td.acao{white-space:nowrap}
           <th><input data-f="TELEFONE" placeholder="Filtrar"></th>
           <th><input data-f="EMPRESA" placeholder="Filtrar"></th>
           <th><input data-f="RESPONSAVEL" placeholder="Filtrar"></th>
+          <th><select data-f="ORIGEM"><option value="">Todas</option><option>INDICAÇÃO</option><option>LEAD</option><option>ROBÔ DE ATENDIMENTO</option><option>3C</option><option>MADUREIRA PRESENCIAL</option><option>MADUREIRA LÍDER</option><option value="(VAZIO)">SEM ORIGEM</option></select></th>
           <th><input data-f="PASTA" list="dlVazio" placeholder="Filtrar" title="Digite parte do nº da pasta, ou escolha (VAZIO) para ver só os lançamentos SEM pasta"></th>
           <th><input data-f="DATA_SAIDA" placeholder="Filtrar"></th>
           <th></th>
@@ -645,7 +646,7 @@ td.acao{white-space:nowrap}
         <tr class="nomes">
           <th style="width:34px"><input type="checkbox" id="atendSelTodos" onclick="event.stopPropagation()" onchange="selTodosAtend(this.checked)" title="Selecionar todos os visíveis"></th>
           <th>Data</th><th>Horário</th><th title="Situação da documentação (mesma da Abertura de Pasta)">Documentação</th><th>Status</th><th>Nome</th><th>Telefone</th><th>Empresa</th><th>Responsável</th>
-          <th>Pasta</th><th>Data Saída</th>
+          <th>Origem</th><th>Pasta</th><th>Data Saída</th>
           <th>Docs</th><th>Observações</th><th></th>
         </tr>
       </thead>
@@ -946,6 +947,8 @@ td.acao{white-space:nowrap}
             <option value="LEAD">LEAD</option>
             <option value="ROBÔ DE ATENDIMENTO">ROBÔ DE ATENDIMENTO</option>
             <option value="3C">3C</option>
+            <option value="MADUREIRA PRESENCIAL">MADUREIRA PRESENCIAL</option>
+            <option value="MADUREIRA LÍDER">MADUREIRA LÍDER</option>
           </select>
         </div>
         <div class="campo-cond campo" id="cond_DOCSIT">
@@ -1555,7 +1558,10 @@ function renderizar(){
     return (!mes || dISO.slice(0,7)===mes) &&
       (!dDe || (dISO && dISO>=dDe)) &&
       (!dAte || (dISO && dISO<=dAte)) &&
-      Object.entries(f).every(([c,v])=>v==='(VAZIO)' ? !normaliza(r[c]) : normaliza(r[c]).includes(v));
+      Object.entries(f).every(([c,v])=>
+        v==='(VAZIO)' ? !normaliza(r[c]) :
+        v==='(ATRASADO)' ? (!normaliza(r.STATUS) && dataISO(r.DATA) && dataISO(r.DATA)<hojeISO) :
+        normaliza(r[c]).includes(v));
   });
   visiveis.sort((a,b)=>(chaveData(a.DATA)+' '+(a.HORARIO||'')).localeCompare(chaveData(b.DATA)+' '+(b.HORARIO||'')));
   const corpo = $('corpoAtend');
@@ -1577,7 +1583,7 @@ function renderizar(){
       <td title="${esc(r.DOC_SITUACAO)||''}">${normaliza(r.DOC_SITUACAO)==='DOCUMENTACAO OK'?'<span class="pill verde">DOC. OK</span>':(normaliza(r.DOC_SITUACAO)==='FALTANDO DOCUMENTACAO'?'<span class="pill amarelo">FALTANDO DOC.</span>':'')}</td>
       <td title="${esc(r.STATUS)||''}"><span class="pill ${cor}">${esc(r.STATUS)||'—'}</span>${extra.length?'<div style="font-size:11px;margin-top:3px">'+extra.join(' · ')+'</div>':''}</td>
       <td title="${esc(r.NOME)}"><b>${esc(r.NOME)}</b>${String(r.NOVO||'')==='SIM'?' <span class="docs-chip" title="Novo atendimento agendado para o responsável — some quando ele abrir a ficha" style="background:var(--azul-bg);color:var(--azul-tx);font-weight:700">&#128276; NOVO</span>':''}${String(r.PRIORIDADE||'')==='SIM'?' <span class="docs-chip" title="PRIORIDADE de abertura de pasta" style="background:var(--vermelho-bg);color:var(--vermelho-tx);font-weight:700">&#9873; PRIOR.</span>':''}${normaliza(r.ORIGEM)==='INDICACAO'?' <span class="docs-chip" title="Atendimento criado por indicação" style="background:var(--amarelo-bg);color:var(--amarelo-tx)">IND</span>':''}</td><td title="${esc(r.TELEFONE)}">${esc(r.TELEFONE)}</td>
-      <td title="${esc(r.EMPRESA)}">${esc(r.EMPRESA)}</td><td title="${esc(r.RESPONSAVEL)}">${esc(r.RESPONSAVEL)}</td><td title="${esc(r.PASTA)}">${esc(r.PASTA)}</td>
+      <td title="${esc(r.EMPRESA)}">${esc(r.EMPRESA)}</td><td title="${esc(r.RESPONSAVEL)}">${esc(r.RESPONSAVEL)}</td><td style="font-size:11px" title="${esc(r.ORIGEM||'')}">${esc(r.ORIGEM||'')}</td><td title="${esc(r.PASTA)}">${esc(r.PASTA)}</td>
       <td>${esc(dataBR(r.DATA_SAIDA))}</td>
       <td><span class="docs-chip">${totalDocs(r)} arq.</span></td>
       <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(obs)}">${esc(obs)}</td>
@@ -4417,6 +4423,7 @@ const renderLeadsDeb = debounce(()=>renderLeads(),180);
   integrarFiltros();
   const selStatus=$('f_STATUS');
   const selFiltro=document.querySelector('select[data-f="STATUS"]');
+  selFiltro.insertAdjacentHTML('beforeend','<option value="(VAZIO)">SEM STATUS</option><option value="(ATRASADO)">SEM STATUS — ATRASADO</option>');
   Object.keys(STATUS_CORES).forEach(s=>{
     selStatus.insertAdjacentHTML('beforeend',`<option>${s}</option>`);
     selFiltro.insertAdjacentHTML('beforeend',`<option>${s}</option>`);
