@@ -1371,6 +1371,7 @@ function usarCacheLocal(){
     if(c.conferentes) conferentesServidor = c.conferentes;
     if(c.ocultosResumo) ocultosResumoCache = c.ocultosResumo;
     renderizar(); renderAgendamentos(); renderLeads();
+    avisarFechadosMes();
     const el=$('ultimaSync');
     if(el) el.textContent = 'Dados de '+new Date(c.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · atualizando…';
     return true;
@@ -1419,6 +1420,7 @@ function aplicarDados(r){
   if(r.conferentes)conferentesServidor = r.conferentes;
   if(r.ocultosResumo)ocultosResumoCache = r.ocultosResumo;
   marcarSync();
+  avisarFechadosMes();
   salvarCacheLocal();
   avisarNovos();
 }
@@ -1863,6 +1865,26 @@ function renderizar(){
 let conferentesExtras = [];   // nomes adicionados pelo botão + (até serem gravados num registro)
 let conferentesServidor = []; // nomes fixos do rodízio, enviados pelo servidor
 let ocultosResumoCache = []; // usuários marcados em Usuários para NÃO aparecer nos quadros do Resumo
+let avisoFechadosPendente = false; // ao ENTRAR, avisa quantos clientes fechados o usuário tem no mês
+function avisarFechadosMes(){
+  if(!avisoFechadosPendente || !usuario || !registros.length) return;
+  avisoFechadosPendente = false;
+  const meu = veSoProprios();
+  if(!meu && !usuario.master) return; // atendentes não recebem o aviso
+  const hj = new Date();
+  const mes = hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0');
+  let n = 0;
+  registros.forEach(r=>{
+    if(meu && normaliza(r.RESPONSAVEL)!==normaliza(usuario.nome)) return;
+    if(!resFechou(normaliza(r.STATUS))) return;
+    if(dataISO(r.DATA).slice(0,7)!==mes) return;
+    n++;
+  });
+  const nomeMes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][hj.getMonth()];
+  toast(meu
+    ? '👋 '+usuario.nome+': você tem '+n+' cliente'+(n===1?'':'s')+' FECHADO'+(n===1?'':'S')+' em '+nomeMes
+    : '👋 O escritório tem '+n+' cliente'+(n===1?'':'s')+' FECHADO'+(n===1?'':'S')+' em '+nomeMes);
+}
 let resumoIniciado = false;
 // mapeamento definido pela gestão (v32.1):
 // FECHOU = fechou, fechou (pendente de docs), pendente de documento
@@ -4191,6 +4213,7 @@ async function entrar(){
         usuario = {nome:rl.nome, master:!!rl.master, tipo:rl.tipo||'ADVOGADO', senha, abas:String(rl.abas||'').split(',').map(s=>s.trim()).filter(Boolean)};
         sessionStorage.setItem('usuarioADV', JSON.stringify(usuario));
         aplicarLogin(true);
+        avisoFechadosPendente = true; // acabou de entrar: avisa os fechados do mês
         usarCacheLocal();
         sincronizar(true); // busca a versão atual em segundo plano
         return;
@@ -4208,6 +4231,7 @@ async function entrar(){
       usuario = {nome:r.nome, master:!!r.master, tipo:r.tipo||'ADVOGADO', senha, abas:String(r.abas||'').split(',').map(s=>s.trim()).filter(Boolean)};
       sessionStorage.setItem('usuarioADV', JSON.stringify(usuario));
       aplicarLogin(true);
+      avisoFechadosPendente = true; // acabou de entrar: avisa os fechados do mês
       aplicarDados(r);
     }else if(String(r.erro||'').includes('Ação inválida')){
       // implantação antiga do Code.gs: caminho anterior (2 viagens)
