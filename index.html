@@ -266,6 +266,7 @@ td.acao{white-space:nowrap}
       <button class="btn-topo master-so" style="display:none" onclick="abrirMovAbertura('')" title="Movimentos de todas as abas — desfazer devolve o registro ao estado anterior (somente o master)">&#128336; Histórico</button>
       <button class="btn-topo" id="btnSync" onclick="sincronizar(false)" title="Busca agora os dados mais recentes da nuvem — tudo o que qualquer computador salvou aparece aqui">&#9729; Sincronizar</button>
       <button class="btn-topo" id="btnBaseLeads" style="display:none" onclick="abrirBaseLeads()" title="Todos os leads já importados ao sistema — nenhum é perdido, mesmo excluído da aba Lead">&#128218; Base de Leads</button>
+      <button class="btn-topo master-so" style="display:none" onclick="abrirBanco()" title="Leads de meses anteriores que saíram da aba Atendimentos (em andamento sem desfecho) — consulte, veja o responsável anterior e redistribua">&#128451; Banco de Redistribu&iacute;dos</button>
       <button class="btn-topo" id="btnAjuizados" style="display:none" onclick="abrirAjuizados()" title="Todos os processos com status AJUIZADO — somente o master">&#9878; Ajuizados</button>
       <button class="btn-topo" id="btnConfig" style="display:none" onclick="abrirConfig()" title="Regras de distribuição das iniciais — somente o master">&#9881; Configurações</button>
       <button class="btn-topo" id="btnUsuarios" style="display:none" onclick="abrirUsuarios()" title="Adicionar usuários e senhas">&#128101; Usuários</button>
@@ -418,6 +419,36 @@ td.acao{white-space:nowrap}
           <tbody id="corpoAjzModal"></tbody>
         </table>
         <div class="vazio" id="vazioAjzModal" style="display:none">Nenhum processo ajuizado ainda.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-fundo" id="mBanco">
+  <div class="modal" style="max-width:96vw;width:96vw">
+    <div class="modal-topo">
+      <h2>&#128451; Banco de Redistribu&iacute;dos</h2>
+      <button class="fechar" onclick="fecharModal('mBanco')">&times;</button>
+    </div>
+    <div class="modal-corpo">
+      <p style="font-size:12.5px;color:var(--cinza);margin:0 0 10px">Leads de <b>meses anteriores</b> que ficaram sem desfecho (sem status, agendado, tentou ligar, atendimento whats/voz, retornar, pendente, marcado outro dia…). Eles saem da aba Atendimentos e ficam aqui at&eacute; serem redistribu&iacute;dos — ao redistribuir, o lead entra na carteira do novo respons&aacute;vel com a <b>data de hoje</b> e o sino de novo caso. O respons&aacute;vel anterior fica registrado na coluna e no hist&oacute;rico.</p>
+      <div class="barra" style="margin-bottom:10px">
+        <input id="bkBusca" placeholder="Buscar por nome, telefone ou responsável" style="width:280px" oninput="renderBanco()">
+        <span id="bkTotal" style="font-size:12.5px;font-weight:700;color:var(--navy)"></span>
+        <div class="direita">
+          <select id="bkDestino" style="min-width:200px"><option value="">Redistribuir para…</option></select>
+          <button class="btn btn-mini btn-principal" onclick="bkRedistribuir()">Redistribuir selecionados</button>
+        </div>
+      </div>
+      <div class="tabela-wrap" style="max-height:60vh">
+        <table style="min-width:0;width:100%">
+          <thead><tr class="nomes">
+            <th><input type="checkbox" id="bkTodos" onchange="bkMarcarTodos(this.checked)" title="Marcar/desmarcar todos os listados"></th>
+            <th>Data</th><th>Status</th><th>Nome</th><th>Telefone</th><th>Respons&aacute;vel anterior</th><th>Origem</th><th>Pra&ccedil;a/Obs</th><th></th>
+          </tr></thead>
+          <tbody id="corpoBanco"></tbody>
+        </table>
+        <div class="vazio" id="vazioBanco" style="display:none">Nenhum lead de meses anteriores aguardando redistribui&ccedil;&atilde;o.</div>
       </div>
     </div>
   </div>
@@ -1492,7 +1523,7 @@ async function salvarAtendLote(){
     if(!r1.ok){ok=false;toast('Erro: '+r1.erro)}
   }
   if(ok && destino){
-    let r2 = await apiPost({action:'enviarAtendimentos',ids,responsavel:destino});
+    let r2 = await apiPost({action:'enviarAtendimentos',ids,responsavel:destino,usuario:usuario?usuario.nome:''});
     if(!r2.ok && String(r2.erro||'').includes('Ação inválida')){
       // implantação antiga: muda o responsável pelo caminho comum (sem checar duplicidade)
       r2 = await apiPost({action:'editarAtendLote',ids,campos:{RESPONSAVEL:destino}});
@@ -1558,8 +1589,17 @@ function renderizar(){
   const baseAtend = veSoProprios()
     ? registros.filter(r=>normaliza(r.RESPONSAVEL)===normaliza(usuario.nome))
     : registros;
+  const hojeISO = new Date().toISOString().slice(0,10);
+  const mesAtualIso = hojeISO.slice(0,7);
+  // status que PERMANECEM na aba principal mesmo sendo de meses anteriores
+  const stMantemMes = st => st==='FECHOU' || st==='FECHOU (PENDENTE DE DOCS)' || st==='PENDENTE DE DOCUMENTO' || st==='PENDENTE ASSINATURA';
   const visiveis = baseAtend.filter(r=>{
     const dISO = dataISO(r.DATA);
+    // por padrão a aba mostra só o MÊS ATUAL; registros de meses anteriores só ficam
+    // se FECHOU / FECHOU (PENDENTE DE DOCS) / PENDENTE DE DOCUMENTO / PENDENTE ASSINATURA.
+    // Os demais antigos vão para o Banco de Redistribuídos. Com filtro de mês/data
+    // preenchido, vale o período escolhido (dá para consultar qualquer época).
+    if(!mes && !dDe && !dAte && dISO && dISO.slice(0,7)<mesAtualIso && !stMantemMes(normaliza(r.STATUS))) return false;
     return (!mes || dISO.slice(0,7)===mes) &&
       (!dDe || (dISO && dISO>=dDe)) &&
       (!dAte || (dISO && dISO<=dAte)) &&
@@ -1570,7 +1610,6 @@ function renderizar(){
   });
   visiveis.sort((a,b)=>(chaveData(a.DATA)+' '+(a.HORARIO||'')).localeCompare(chaveData(b.DATA)+' '+(b.HORARIO||'')));
   const corpo = $('corpoAtend');
-  const hojeISO = new Date().toISOString().slice(0,10);
   visAtendIds = new Set(visiveis.map(r=>String(r.ID)));
   corpo.innerHTML = visiveis.map(r=>{
     let cor = STATUS_CORES[normaliza(r.STATUS)]||'';
@@ -2639,6 +2678,73 @@ function renderMovAb(){
       <td class="acao"><button class="btn btn-mini btn-perigo" onclick="desfazerMov('${m.ID}')" title="Apaga este movimento e devolve o registro ao estado anterior">Desfazer</button></td>
     </tr>`).join('');
   $('vazioMovAb').style.display = vis.length?'none':'block';
+}
+
+/* ===================== Banco de Redistribuídos ===================== */
+let bancoSel = new Set();
+function listaBanco(){
+  const mesAtualIso = new Date().toISOString().slice(0,7);
+  // "finalizados" ficam fora do banco: fechados (e variações), pendente assinatura,
+  // desfechos negativos (sem interesse, sem direito, desligou, BO, distrato, já é cliente,
+  // prescrito, já tem ação) e ajuizados — o banco guarda só os EM ANDAMENTO antigos
+  const fim = st => st==='FECHOU' || st==='FECHOU (PENDENTE DE DOCS)' || st==='PENDENTE DE DOCUMENTO' ||
+                    st==='PENDENTE ASSINATURA' || st==='AJUIZADO' || RES_NAO_FECHOU.includes(st);
+  return registros.filter(r=>{
+    const d = dataISO(r.DATA);
+    if(!d || d.slice(0,7)>=mesAtualIso) return false; // só meses anteriores
+    return !fim(normaliza(r.STATUS));
+  }).sort((a,b)=>chaveData(a.DATA).localeCompare(chaveData(b.DATA)));
+}
+function abrirBanco(){
+  if(!usuario || !usuario.master){toast('O Banco de Redistribuídos é exclusivo do master');return}
+  bancoSel.clear();
+  $('bkBusca').value='';
+  $('bkDestino').innerHTML = '<option value="">Redistribuir para…</option>'+responsaveisCache.map(n=>`<option>${esc(n)}</option>`).join('');
+  renderBanco();
+  $('mBanco').classList.add('aberto');
+}
+function renderBanco(){
+  const q = normaliza($('bkBusca').value);
+  const itens = listaBanco().filter(r=>!q || normaliza(r.NOME).includes(q) || normaliza(r.TELEFONE).includes(q) || normaliza(r.RESPONSAVEL).includes(q));
+  $('corpoBanco').innerHTML = itens.map(r=>{
+    const st = String(r.STATUS||'').trim()||'SEM STATUS';
+    return `<tr>
+      <td><input type="checkbox" ${bancoSel.has(r.ID)?'checked':''} onchange="bkToggle('${r.ID}',this.checked)"></td>
+      <td style="white-space:nowrap">${esc(dataBR(r.DATA))}</td>
+      <td title="${esc(st)}">${esc(st)}</td>
+      <td title="${esc(r.NOME)}"><b>${esc(r.NOME)}</b></td>
+      <td style="white-space:nowrap">${esc(r.TELEFONE||'')}</td>
+      <td title="Responsável anterior — fica registrado no histórico ao redistribuir">${esc(r.RESPONSAVEL||'(SEM RESPONSÁVEL)')}</td>
+      <td style="font-size:11px">${esc(r.ORIGEM||'')}</td>
+      <td style="font-size:11px" title="${esc([r.PRACA,r.OBSERVACOES].filter(Boolean).join(' · '))}">${esc([r.PRACA,String(r.OBSERVACOES||'').slice(0,40)].filter(Boolean).join(' · '))}</td>
+      <td class="acao"><button class="btn btn-mini btn-borda" onclick="fecharModal('mBanco');abrirFicha('${r.ID}')" title="Abrir a ficha completa (com anexos e histórico)">Ficha</button></td>
+    </tr>`;
+  }).join('');
+  $('vazioBanco').style.display = itens.length?'none':'block';
+  $('bkTotal').textContent = itens.length+' lead(s) no banco'+(bancoSel.size?(' · '+bancoSel.size+' selecionado(s)'):'');
+  const t=$('bkTodos'); if(t) t.checked = !!(itens.length && itens.every(r=>bancoSel.has(r.ID)));
+}
+function bkToggle(id,marcado){ if(marcado)bancoSel.add(id); else bancoSel.delete(id); renderBanco(); }
+function bkMarcarTodos(marcado){
+  const q = normaliza($('bkBusca').value);
+  listaBanco().filter(r=>!q || normaliza(r.NOME).includes(q) || normaliza(r.TELEFONE).includes(q) || normaliza(r.RESPONSAVEL).includes(q))
+    .forEach(r=>{ if(marcado)bancoSel.add(r.ID); else bancoSel.delete(r.ID); });
+  renderBanco();
+}
+async function bkRedistribuir(){
+  if(!bancoSel.size){toast('Marque ao menos um lead na lista');return}
+  const destino = respValido($('bkDestino').value);
+  if(!destino){toast('Escolha para quem redistribuir');return}
+  if(!confirm('Redistribuir '+bancoSel.size+' lead(s) para '+destino+'?\n\nEles entram na carteira com a DATA DE HOJE e o sino de novo caso; o responsável anterior fica no histórico.'))return;
+  loading(true,'Redistribuindo…');
+  const r = await apiPost({action:'enviarAtendimentos',ids:[...bancoSel],responsavel:destino,usuario:usuario.nome});
+  loading(false);
+  if(r.ok){
+    toast(r.enviados+' lead(s) redistribuídos para '+destino+' com a data de hoje');
+    bancoSel.clear();
+    await carregar();
+    renderBanco();
+  }else toast('Erro: '+(r.erro||'não foi possível redistribuir'));
 }
 
 async function restaurarBackup(input){
