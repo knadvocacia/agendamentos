@@ -2809,8 +2809,8 @@ async function apSalvar(id){
   if(normaliza(situacao)==='DOCUMENTACAO OK'){
     const faltam = docsObrigFaltantes(r);
     if(faltam.length>1 && usuario && usuario.master){
-      // exceção exclusiva do MASTER: pode validar a documentação mesmo com pendências
-      if(!confirm('Faltam '+faltam.length+' documentos obrigatórios:\n- '+faltam.join('\n- ')+'\n\nComo MASTER, você pode validar a documentação mesmo assim. Confirmar DOCUMENTAÇÃO OK?'))return;
+      // MASTER salvou: a pasta segue direto, sem travas nem confirmação
+      toast('Validado pelo master — seguindo com '+faltam.length+' documento(s) obrigatório(s) pendente(s)');
     }
     else if(faltam.length>1){ // tolera 1 obrigatório faltando; com 2 ou mais, bloqueia
       const lista = 'Obrigatórios faltando: '+faltam.join(', ');
