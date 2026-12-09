@@ -2844,6 +2844,14 @@ async function apSalvar(id){
       return;
     }
   }
+  // OK sem o Nº da pasta NÃO abre a pasta (ela ficaria parada no Em aberto):
+  // avisa na hora, com a opção de salvar mesmo assim
+  if(normaliza(situacao)==='DOCUMENTACAO OK' && !numeroCpj){
+    if(!confirm('ATENÇÃO: a pasta só ABRE e segue para as Iniciais quando tem DOCUMENTAÇÃO OK **e** o Nº da pasta (CPJ) preenchido.\n\nSem o número, ela continua parada no Em aberto.\n\nSalvar mesmo assim, sem o número?')){
+      $('apCpj_'+id).focus();
+      return;
+    }
+  }
   const faltandoDoc = normaliza(situacao)==='FALTANDO DOCUMENTACAO';
   const reg = {
     ID:id,
