@@ -1102,6 +1102,10 @@ td.acao{white-space:nowrap}
         <button class="btn btn-borda" onclick="fecharModal('mConfig')">Cancelar</button>
         <button class="btn btn-principal" onclick="salvarConfig()">Salvar regras</button>
       </div>
+      <div style="border-top:1px solid var(--linha);margin-top:16px;padding-top:12px">
+        <button class="btn btn-mini btn-principal" onclick="forcarAbertura()">&#128194; For&ccedil;ar envio: FECHADOS com procura&ccedil;&atilde;o + declara&ccedil;&atilde;o + contrato &rarr; Abertura de Pasta</button>
+        <div style="font-size:11px;color:var(--cinza);line-height:1.5;margin-top:6px">Todo atendimento com status FECHOU (inclusive &quot;FECHOU (PENDENTE DE DOCS)&quot;) que tenha os TR&Ecirc;S documentos anexados &eacute; marcado como DOCUMENTA&Ccedil;&Atilde;O OK e entra no &quot;Em aberto&quot; da Abertura de Pasta. Pastas j&aacute; abertas n&atilde;o s&atilde;o tocadas. Fica registrado no hist&oacute;rico.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -2070,6 +2074,18 @@ function usuarioDoSistema(v){
   if(exato) return exato;
   if(contem.length===1) return contem[0];
   return null;
+}
+async function forcarAbertura(){
+  if(!usuario || !usuario.master) return;
+  if(!confirm('Enviar para a ABERTURA DE PASTA todos os FECHADOS que tenham procuração, declaração e contrato anexados?\n\nEles serão marcados como DOCUMENTAÇÃO OK e entram no "Em aberto" (as pastas já abertas não são tocadas).'))return;
+  loading(true,'Enviando fechados para a Abertura…');
+  const r = await apiPost({action:'forcarAberturaFechados',senhaMaster:usuario.senha,usuario:usuario.nome});
+  loading(false);
+  if(r.ok){
+    toast(r.enviados+' pasta(s) enviadas para a Abertura');
+    fecharModal('mConfig');
+    await carregar();
+  }else toast('Erro: '+(r.erro||'não foi possível enviar'));
 }
 async function salvarConfig(){
   const brutas=[...document.querySelectorAll('#cfgLinhas .cfg-linha')].map(l=>({
