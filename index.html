@@ -1018,6 +1018,7 @@ td.acao{white-space:nowrap}
     </div>
     <div class="modal-rodape">
       <button class="btn btn-perigo" id="btnExcluir" style="margin-right:auto;display:none" onclick="excluirRegistro()">Excluir</button>
+      <button class="btn btn-borda master-so" style="display:none" onclick="diagnosticarFicha()" title="Mostra em que etapa esta pasta está e o que a segura (regras da Abertura aplicadas a este registro)">&#128270; Diagn&oacute;stico</button>
       <button class="btn btn-borda" onclick="fecharModal('mFicha')">Cancelar</button>
       <button class="btn btn-principal" onclick="salvarFicha()">Salvar</button>
     </div>
@@ -2209,6 +2210,36 @@ function condicionais(){
   }
 }
 
+function diagnosticarFicha(){
+  const r = fichaAtual;
+  if(!r){toast('Abra uma ficha primeiro');return}
+  const st = normaliza(r.STATUS);
+  const docOk = normaliza(r.DOC_SITUACAO)==='DOCUMENTACAO OK';
+  const cpj = String(r.PASTA_CPJ||'').trim();
+  const faltam = docsObrigFaltantes(r);
+  const aberta = docOk && cpj!=='';
+  const L = [];
+  L.push('STATUS gravado: "'+String(r.STATUS||'(vazio)')+'"');
+  L.push('Documentação: "'+String(r.DOC_SITUACAO||'(vazia)')+'"');
+  L.push('Nº pasta (CPJ): '+(cpj||'(vazio)'));
+  L.push('Data de abertura: '+(String(r.DATA_ABERTURA||'').trim()||'(vazia)'));
+  L.push('Data fechamento: '+(String(r.DATA_FECHAMENTO||'').trim()||'(vazia)'));
+  L.push('Obrigatórios SEM anexo: '+(faltam.length?faltam.join(', '):'nenhum'));
+  L.push('Responsável: '+String(r.RESPONSAVEL||''));
+  L.push('');
+  if(st!=='FECHOU' && st!=='FECHOU (PENDENTE DE DOCS)'){
+    L.push('➡ POR QUE NÃO APARECE: só entra na Abertura quem está exatamente com o status FECHOU. O status atual deste registro é outro (veja acima, entre aspas — repare em variações). Solução: abrir a ficha e lançar FECHOU.');
+  } else if(st==='FECHOU (PENDENTE DE DOCS)'){
+    L.push('➡ POR QUE NÃO APARECE: está como FECHOU (PENDENTE DE DOCS), que fica em Atendimentos. Solução: como master, troque o status para FECHOU e salve — passa sem travas.');
+  } else if(aberta){
+    L.push('✅ ESTA PASTA JÁ FOI ABERTA (Documentação OK + nº '+cpj+'). Por isso ela NÃO fica no "Em aberto" da Abertura: procure na sub-aba "PASTAS ABERTAS" da Abertura e na aba "INICIAIS PARA ELABORAR"'+(normaliza(r.INICIAL_STATUS)==='FEITO'?' (inicial já FEITA → está no Ajuizamento)':'')+'. Para ela voltar ao Em aberto, use o Reabrir nas Pastas abertas.');
+  } else if(docOk || faltam.length<=1){
+    L.push('✅ ESTA PASTA ESTÁ na lista "Em aberto" da Abertura agora. Se não aparece na tela: na aba Abertura, clique em "Todos" no Período, limpe os filtros das colunas e dê Ctrl+F5 — algum filtro está escondendo.');
+  } else {
+    L.push('➡ POR QUE NÃO APARECE no Em aberto: faltam '+faltam.length+' documentos obrigatórios e a documentação não está OK — está na lista "AGUARDANDO DOCS (COM ESTAGIÁRIO)" da Abertura. Solução: anexar os docs, ou o master marcar DOCUMENTAÇÃO OK.');
+  }
+  alert('DIAGNÓSTICO DO FLUXO — '+String(r.NOME||'')+'\n\n'+L.join('\n'));
+}
 async function salvarFicha(){
   const reg = {
     ID: fichaAtual?fichaAtual.ID:'',
