@@ -4139,7 +4139,7 @@ const EXPORT_DEFS = {
     ['BASE','Base',55],['PRACA','Praça',60],['DATA','Data',60],['NOME','Nome',150],['TELEFONE','Telefone',90],
     ['EMPRESA','Empresa',130],['RESPONSAVEL','Responsável',100],['STATUS','Status',110],['SITUACAO','Situação',120]]},
   atendimentos: {titulo:'Atendimentos', colunas:[
-    ['DATA','Data',60],['DOC_SITUACAO','Documentação',80],['NOME','Nome',120],['TELEFONE','Telefone',75],
+    ['DATA','Data',60],['DOC_SITUACAO','Documentação',80],['QTDE_DOCS','Docs anexados',55],['NOME','Nome',120],['TELEFONE','Telefone',75],
     ['EMPRESA','Empresa',100],['RESPONSAVEL','Responsável',75],['PASTA','Pasta',50],
     ['ADV_ATENDIMENTO','Adv. Atendimento',80],['DATA_SAIDA','Data saída',60],['STATUS','Status',95],
     ['INDICACAO','Indicação',70],['OBSERVACOES','Observações',120]]},
@@ -4166,6 +4166,7 @@ function baseExport(aba){
 }
 
 function valorExport(r,campo){
+  if(campo==='QTDE_DOCS') return String(totalDocs(r));
   if(campo==='BASE') return baseMes(r.BASE);
   if(['DATA','DATA_SAIDA','DATA_FECHAMENTO','DATA_ABERTURA','DATA_FEITO','AJUIZ_DATA'].includes(campo)) return dataBR(r[campo]);
   if(campo==='INICIAL_STATUS') return r.INICIAL_STATUS||'PENDENTE';
