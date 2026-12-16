@@ -846,6 +846,7 @@ td.acao{white-space:nowrap}
           <th><input data-fj="NOME" placeholder="Filtrar"></th>
           <th><input data-fj="EMPRESA" placeholder="Filtrar"></th>
           <th><input data-fj="PASTA_CPJ" placeholder="Filtrar"></th>
+          <th><input data-fj="INICIAL_RESP" placeholder="Filtrar"></th>
           <th><input type="date" id="fAjSaida" title="Filtrar pela data de saída"></th>
           <th><input type="date" id="fAjData" title="Filtrar pela data do ajuizamento"></th>
           <th><select id="fAjStatus">
@@ -857,7 +858,7 @@ td.acao{white-space:nowrap}
         </tr>
         <tr class="nomes">
           <th>Data recebido</th>
-          <th>Reclamante</th><th>Reclamado</th><th>Nº Pasta</th><th>Data saída</th>
+          <th>Reclamante</th><th>Reclamado</th><th>Nº Pasta</th><th>Inicial feita por</th><th>Data saída</th>
           <th>Data do ajuizamento</th><th>Status</th><th>Ações</th>
         </tr>
       </thead>
@@ -1843,6 +1844,7 @@ function renderizar(){
       <td><b>${esc(r.NOME)}</b></td>
       <td><b>${esc(r.EMPRESA)}</b></td>
       <td>${esc(r.PASTA_CPJ)}</td>
+      <td>${esc(r.INICIAL_RESP||'')}</td>
       <td>${esc(dataBR(r.DATA_SAIDA))}</td>
       <td><input type="date" class="ap-input" id="ajData_${r.ID}" value="${esc(dataISO(r.AJUIZ_DATA)||r.AJUIZ_DATA||'')}"></td>
       <td>
@@ -4155,8 +4157,8 @@ const EXPORT_DEFS = {
     ['PASTA_CPJ','Nº Pasta',65],['DATA_SAIDA','Data saída',70],['INICIAL_RESP','Responsável pela inicial',100],
     ['INICIAL_OBS','Observação',145],['INICIAL_STATUS','Status',110]]},
   ajuizamento: {titulo:'Ajuizamento', colunas:[
-    ['DATA_FEITO','Data recebido',70],['NOME','Reclamante',140],['EMPRESA','Reclamado',140],
-    ['PASTA_CPJ','Nº Pasta',65],['DATA_SAIDA','Data saída',70],
+    ['DATA_FEITO','Data recebido',70],['NOME','Reclamante',130],['EMPRESA','Reclamado',130],
+    ['PASTA_CPJ','Nº Pasta',60],['INICIAL_RESP','Inicial feita por',95],['DATA_SAIDA','Data saída',65],
     ['AJUIZ_DATA','Data do ajuizamento',85],['AJUIZ_STATUS','Status',90]]}
 };
 
