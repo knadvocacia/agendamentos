@@ -161,6 +161,7 @@ td.acao{white-space:nowrap}
 .pill.amarelo{background:#fff;color:var(--amarelo-tx);border-color:var(--amarelo-bd)}
 .pill.vermelho{background:#fff;color:var(--vermelho-tx);border-color:var(--vermelho-bd)}
 .pill.vermelho-forte{background:#b71c1c;color:#fff;border-color:#7f0000}
+.pill.azul-escuro{background:#1a3a6b;color:#fff;border-color:#0d2347}
 .st-vermelho-forte td{background:#c62828;color:#fff}
 .st-vermelho-forte:hover td{filter:brightness(1.06)}
 .pill.azul{background:#fff;color:var(--azul-tx);border-color:var(--azul-bd)}
@@ -1632,7 +1633,7 @@ function renderizar(){
       <td style="text-align:center" onclick="event.stopPropagation()"><input type="checkbox" ${atendSel.has(r.ID)?'checked':''} onclick="event.stopPropagation()" onchange="toggleAtendSel('${r.ID}',this.checked)"></td>
       <td>${esc(dataBR(r.DATA))}</td>
       <td>${esc(r.HORARIO||'')}</td>
-      <td title="${esc(r.DOC_SITUACAO)||''}">${normaliza(r.DOC_SITUACAO)==='DOCUMENTACAO OK'?'<span class="pill verde">DOC. OK</span>':(normaliza(r.DOC_SITUACAO)==='FALTANDO DOCUMENTACAO'?'<span class="pill amarelo">FALTANDO DOC.</span>':'')}</td>
+      <td title="${esc(r.DOC_SITUACAO)||''}">${normaliza(r.DOC_SITUACAO)==='DOCUMENTACAO OK'?'<span class="pill verde">DOC. OK</span>':(totalDocs(r)===0?'<span class="pill azul-escuro" title="Nenhum documento anexado na plataforma">SEM DOCS</span>':(normaliza(r.DOC_SITUACAO)==='FALTANDO DOCUMENTACAO'?'<span class="pill amarelo">FALTANDO DOC.</span>':''))}</td>
       <td title="${esc(r.STATUS)||''}"><span class="pill ${cor}">${esc(r.STATUS)||'—'}</span>${extra.length?'<div style="font-size:11px;margin-top:3px">'+extra.join(' · ')+'</div>':''}</td>
       <td title="${esc(r.NOME)}"><b>${esc(r.NOME)}</b>${String(r.NOVO||'')==='SIM'?' <span class="docs-chip" title="Novo atendimento agendado para o responsável — some quando ele abrir a ficha" style="background:var(--azul-bg);color:var(--azul-tx);font-weight:700">&#128276; NOVO</span>':''}${String(r.PRIORIDADE||'')==='SIM'?' <span class="docs-chip" title="PRIORIDADE de abertura de pasta" style="background:var(--vermelho-bg);color:var(--vermelho-tx);font-weight:700">&#9873; PRIOR.</span>':''}${normaliza(r.ORIGEM)==='INDICACAO'?' <span class="docs-chip" title="Atendimento criado por indicação" style="background:var(--amarelo-bg);color:var(--amarelo-tx)">IND</span>':''}</td><td title="${esc(r.TELEFONE)}">${esc(r.TELEFONE)}</td>
       <td title="${esc(r.EMPRESA)}">${esc(r.EMPRESA)}</td><td title="${esc(r.RESPONSAVEL)}">${esc(r.RESPONSAVEL)}</td><td style="font-size:11px" title="${esc(r.ORIGEM||'')}">${esc(r.ORIGEM||'')}</td><td title="${esc(r.PASTA)}">${esc(r.PASTA)}</td>
